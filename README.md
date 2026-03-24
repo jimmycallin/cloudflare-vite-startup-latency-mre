@@ -1,94 +1,109 @@
-# Cloudflare Vite Startup Latency MRE
+# Cloudflare Vite Plugin Startup Latency Reproduction
 
-This repository is a minimal, standalone repro scaffold for investigating dev startup latency in `@cloudflare/vite-plugin`.
+This repository demonstrates a dev-startup latency issue in `@cloudflare/vite-plugin`.
 
-It is intentionally isolated from the original app environment:
+The main teaching goal of this repro is to show, step by step, how startup time changes when the same app is run in two modes:
 
-- no workspace dependencies
-- no app-specific framework code
-- no private source code
+- `remote` bindings mode
+- `local` bindings mode
 
-## What This Repro Captures
+With the current configuration, `remote` mode can be much slower than `local` mode.
 
-The Vite config prints startup markers and per-plugin `configureServer` timings.
+## What You Will Learn From This Repro
 
-The key comparison is:
+1. How to measure startup phases consistently with explicit timing markers.
+2. How to run an apples-to-apples comparison between remote and local bindings.
+3. How to collect evidence that is useful for Cloudflare issue triage.
 
-- `MRE_MODE=remote` (default path)
-- `MRE_MODE=local` (forces `experimental.remoteBindings = false`)
+## Repository Structure
 
-## Files
-
-- `vite.config.ts`: startup instrumentation and mode toggle
-- `wrangler.jsonc`: minimal Worker setup with D1 binding placeholder
-- `src/worker.ts`: tiny Worker route for binding visibility check
-- `src/main.ts` + `index.html`: tiny client entry
+- `vite.config.ts`
+: Adds startup instrumentation and mode toggles.
+- `wrangler.jsonc`
+: Defines bindings used by the repro (including remote AI binding).
+- `src/worker.ts`
+: Minimal Worker endpoint so bindings are exercised.
+- `src/main.ts` and `index.html`
+: Minimal client surface.
 
 ## Prerequisites
 
 - Node.js 20+
 - npm 10+
-- Cloudflare auth if testing remote binding behavior (`wrangler login`)
+- Cloudflare login for remote-binding behavior:
+
+```bash
+wrangler login
+```
 
 ## Setup
 
-1. Install dependencies:
+Install dependencies:
 
 ```bash
 npm install
 ```
 
-2. (Optional but recommended for realistic remote-binding path) Update D1 placeholders in `wrangler.jsonc`:
+## How To Reproduce (Primary Flow)
 
-- `database_name`
-- `database_id`
-- `preview_database_id`
+Run each command separately and keep the terminal output.
 
-## Run
-
-Single-shot runs auto-exit after printing startup milestones.
+1. Remote mode run:
 
 ```bash
 npm run dev:once:remote
+```
+
+2. Local mode run:
+
+```bash
 npm run dev:once:local
 ```
 
-Verbose debug variants:
+These one-shot scripts auto-exit and print timing markers such as:
+
+- `[mre-startup] http:listening +...ms`
+- `VITE ... ready in ... ms`
+
+## How To Read The Results
+
+Focus on these two numbers from each run:
+
+1. `http:listening`
+2. `ready in`
+
+If the issue reproduces, you should see:
+
+- remote mode: clearly higher values
+- local mode: clearly lower values
+
+This indicates the latency is connected to remote-binding startup behavior rather than generic Vite startup cost.
+
+## Optional Diagnostic Runs
+
+For extra logs:
 
 ```bash
 npm run dev:debug:remote
 npm run dev:debug:local
 ```
 
-## Expected Signal
+## What To Share In A Bug Report
 
-If the issue reproduces in your environment, you should see:
+Include:
 
-- materially slower startup in `dev:once:remote`
-- significantly faster startup in `dev:once:local`
-- timing concentration around Cloudflare plugin startup in console logs
+1. Full output from `dev:once:remote` and `dev:once:local`.
+2. The two key timing values from each run.
+3. Versions from `package.json`.
+4. `wrangler.jsonc` binding configuration (with secrets redacted if applicable).
 
-## Output to Share
+## Suggested Iteration Pattern
 
-Capture and share:
+When investigating additional cases, add bindings one by one and rerun both commands after each change. This helps identify which binding configurations amplify startup latency.
 
-- full terminal output for both remote/local runs
-- package versions from `package.json`
-- your `wrangler.jsonc` binding shape (without secrets)
-
-## Zipping for Sharing
-
-To produce a zip file from this folder:
+## Create A Zip Bundle
 
 ```bash
 cd ..
 zip -r cloudflare-vite-startup-latency-mre.zip cloudflare-vite-startup-latency
-```
-
-You can also initialize this folder as its own Git repository:
-
-```bash
-git init
-git add .
-git commit -m "Add isolated Cloudflare Vite startup latency MRE"
 ```
