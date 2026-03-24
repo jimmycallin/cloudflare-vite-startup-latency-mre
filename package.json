@@ -1,0 +1,21 @@
+{
+  "name": "cloudflare-vite-startup-latency-mre",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev --port 4173",
+    "dev:once": "MRE_AUTO_EXIT_MS=20000 vite dev --port 4173",
+    "dev:once:remote": "MRE_MODE=remote MRE_AUTO_EXIT_MS=20000 vite dev --port 4173",
+    "dev:once:local": "MRE_MODE=local MRE_AUTO_EXIT_MS=20000 vite dev --port 4173",
+    "dev:debug:remote": "MRE_MODE=remote DEBUG=vite:*,vite-plugin-cloudflare:* WRANGLER_LOG=debug MRE_AUTO_EXIT_MS=25000 vite dev --port 4173",
+    "dev:debug:local": "MRE_MODE=local DEBUG=vite:*,vite-plugin-cloudflare:* WRANGLER_LOG=debug MRE_AUTO_EXIT_MS=25000 vite dev --port 4173"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "1.30.0",
+    "@cloudflare/workers-types": "4.20260317.1",
+    "typescript": "6.0.2",
+    "vite": "8.0.2",
+    "wrangler": "4.76.0"
+  }
+}
